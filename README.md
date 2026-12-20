@@ -1,6 +1,6 @@
 # Payment Reconciliation Service
 
-![Java](https://img.shields.io/badge/Java-21-orange)
+![Java](https://img.shields.io/badge/Java-17-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.x-brightgreen)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-blue)
 ![React](https://img.shields.io/badge/React-Vite-61dafb)
@@ -36,13 +36,14 @@ It handles the three real outcomes of reconciliation:
 - Discrepancy detection and categorised reporting
 - JWT authentication with Spring Security (protected endpoints, hashed passwords, stateless tokens)
 - React dashboard to upload files, run reconciliation, and review results
-- Idempotent import so re-running does not create duplicate records
+- Idempotent import: a reference already saved for a source is skipped, backed by a unique constraint
+- Payment lifecycle (authorized, settled, reconciled) that rejects invalid status changes
 
 ## Tech Stack
 
 | Layer | Technology |
 |----------|--------------------------------|
-| Backend | Java 21, Spring Boot, Spring Data JPA, Spring Security |
+| Backend | Java 17, Spring Boot, Spring Data JPA, Spring Security |
 | Auth | JWT (jjwt) |
 | Database | PostgreSQL |
 | Frontend | React (Vite) |
@@ -75,13 +76,15 @@ TXN002,250.50,2026-06-29,Invoice payment
 ## Running Locally
 
 ### Prerequisites
-- Java 21, Maven, PostgreSQL, Node.js
+- Java 17 or later, Maven, PostgreSQL, Node.js
 
 ### Backend
 1. Create a PostgreSQL database named `reconciliation`.
 2. Set your database password as an environment variable `DB_PASSWORD` (the app reads it from the environment, it is never committed).
 3. From the `backend` folder: `./mvnw spring-boot:run`
 4. API runs at `http://localhost:8080`.
+
+Also set `JWT_SECRET` to a random value of at least 32 characters, for example from `openssl rand -hex 32`.
 
 ### Frontend
 1. From the `frontend` folder: `npm install` then `npm run dev`

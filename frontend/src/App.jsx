@@ -50,7 +50,11 @@ function App() {
       method: 'POST',
       headers: authHeaders(),
       body: formData
-    }).then(res => res.text())
+    }).then(async res => {
+      const text = await res.text()
+      if (!res.ok) throw new Error(text)
+      return text
+    })
   }
 
   const handleUpload = async () => {

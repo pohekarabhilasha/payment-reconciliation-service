@@ -1,5 +1,13 @@
-package com.abhilasha.reconciliation;
+package com.abhilasha.reconciliation.controller;
 
+import com.abhilasha.reconciliation.dto.ImportResult;
+import com.abhilasha.reconciliation.model.Transaction;
+import com.abhilasha.reconciliation.repository.TransactionRepository;
+import com.abhilasha.reconciliation.service.TransactionService;
+import com.abhilasha.reconciliation.model.TransactionSource;
+import com.abhilasha.reconciliation.model.TransactionStatus;
+
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -20,13 +28,14 @@ public class TransactionController {
 
     // Upload a CSV file. Pass the source as a URL parameter: INTERNAL or BANK
     @PostMapping("/import")
-    public String importCsv(@RequestParam("file") MultipartFile file,
+    public ResponseEntity<String> importCsv(@RequestParam("file") MultipartFile file,
                             @RequestParam("source") TransactionSource source) {
         try {
-            int count = service.importCsv(file, source);
-            return "Imported " + count + " transactions from " + source;
+            ImportResult result = service.importCsv(file, source);
+            return ResponseEntity.ok("Imported " + result.imported() + " transactions from " + source
+                    + ", skipped " + result.skipped() + " duplicates");
         } catch (Exception e) {
-            return "Error importing file: " + e.getMessage();
+            return ResponseEntity.badRequest().body("Error importing file: " + e.getMessage());
         }
     }
 

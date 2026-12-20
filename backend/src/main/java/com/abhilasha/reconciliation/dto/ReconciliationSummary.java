@@ -1,4 +1,4 @@
-package com.abhilasha.reconciliation;
+package com.abhilasha.reconciliation.dto;
 
 public class ReconciliationSummary {
     private int matched;

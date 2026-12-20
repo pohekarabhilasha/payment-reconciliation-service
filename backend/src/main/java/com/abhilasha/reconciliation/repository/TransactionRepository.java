@@ -1,4 +1,8 @@
-package com.abhilasha.reconciliation;
+package com.abhilasha.reconciliation.repository;
+
+import com.abhilasha.reconciliation.model.Transaction;
+import com.abhilasha.reconciliation.model.TransactionSource;
+import com.abhilasha.reconciliation.model.TransactionStatus;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
