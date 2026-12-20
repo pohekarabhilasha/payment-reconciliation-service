@@ -1,4 +1,4 @@
-package com.abhilasha.reconciliation;
+package com.abhilasha.reconciliation.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
