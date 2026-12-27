@@ -39,6 +39,21 @@ jobs:
       - name: Build and test
         run: mvn -B verify
 
+  ingestion-service:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ingestion-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+      - name: Build and test
+        run: mvn -B verify
+
   frontend:
     runs-on: ubuntu-latest
     defaults:
