@@ -115,8 +115,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
-      - name: Show formatting differences
-        run: terraform fmt -recursive -diff || true
+      - name: Check formatting
+        run: terraform fmt -recursive -check -diff
       - name: Initialise without a backend (no AWS account needed)
         run: terraform init -backend=false
       - name: Validate
