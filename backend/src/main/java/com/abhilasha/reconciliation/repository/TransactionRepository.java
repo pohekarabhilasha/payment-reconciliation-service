@@ -14,4 +14,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
 
     // Find all transactions with a given status (UNMATCHED, MATCHED, etc.)
     List<Transaction> findByStatus(TransactionStatus status);
+
+    // Used by the Kafka consumer, so a payment already uploaded by CSV is not saved twice
+    boolean existsBySourceAndReference(TransactionSource source, String reference);
 }

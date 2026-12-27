@@ -48,7 +48,8 @@ It handles the three real outcomes of reconciliation:
 | Database | PostgreSQL |
 | Frontend | React (Vite) |
 | Build & Deploy | Maven, Docker, Render (backend + DB), Vercel (frontend) |
-| Testing | JUnit 5, Mockito |
+| Messaging | Apache Kafka (Spring Kafka), retry and dead-letter topics |
+| Testing | JUnit 5, Mockito, Testcontainers |
 
 ## API Overview
 
@@ -98,6 +99,23 @@ This starts:
 Check they are running with `docker compose ps`, and stop them with `docker compose down`.
 The backend's default database URL already points at `localhost:5433`, so run it with
 `DB_PASSWORD=localdev` and `JWT_SECRET` set.
+
+### Kafka consumer
+
+The reconciliation service reads payment messages from the `payment-authorized` topic.
+
+- **Consumer group:** `reconciliation-service`, with 3 consumer threads for the topic's 3 partitions.
+- **Key:** the account ID, so one account's payments stay in order.
+- **Idempotent:** each message's `eventId` is saved with the payment, in one database transaction, so a repeated message is skipped.
+- **Retries:** a failed message is retried on retry topics after 1, 2 and 4 seconds, without blocking the messages behind it.
+- **Dead-letter topic:** after 4 attempts, or straight away for bad data such as broken JSON, it goes to `payment-authorized-dlt` and is saved in the `dead_letter_events` table for review.
+
+Kafka is off by default. To run it locally, start Docker Compose, then run the backend with `APP_KAFKA_ENABLED=true`.
+Send a test message from Kafka UI (http://localhost:8085) to `payment-authorized`, with key `ACC-1` and value:
+
+```
+{"eventId":"E1","paymentReference":"PAY-001","accountId":"ACC-1","amount":50.00,"currency":"EUR","occurredAt":"2026-12-27T10:00:00Z"}
+```
 
 ### Backend
 1. Create a PostgreSQL database named `reconciliation`.
