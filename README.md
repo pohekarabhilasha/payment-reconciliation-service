@@ -78,6 +78,27 @@ TXN002,250.50,2026-06-29,Invoice payment
 ### Prerequisites
 - Java 17 or later, Maven, PostgreSQL, Node.js
 
+### Local infrastructure with Docker
+
+Install [Docker Desktop](https://www.docker.com/products/docker-desktop/), then from the project folder:
+
+```
+docker compose up -d
+```
+
+This starts:
+
+| Service | Address on your laptop | Used by |
+|---|---|---|
+| PostgreSQL | `localhost:5433` (user `postgres`, password `localdev`) | Reconciliation service |
+| Kafka | `localhost:9092` | Both services |
+| Kafka UI | http://localhost:8085 | You, to see topics and messages |
+| DynamoDB Local | `http://localhost:8000` | Ingestion service |
+
+Check they are running with `docker compose ps`, and stop them with `docker compose down`.
+The backend's default database URL already points at `localhost:5433`, so run it with
+`DB_PASSWORD=localdev` and `JWT_SECRET` set.
+
 ### Backend
 1. Create a PostgreSQL database named `reconciliation`.
 2. Set your database password as an environment variable `DB_PASSWORD` (the app reads it from the environment, it is never committed).
