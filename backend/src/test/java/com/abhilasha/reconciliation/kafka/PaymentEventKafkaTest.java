@@ -94,6 +94,18 @@ class PaymentEventKafkaTest {
     }
 
     @Test
+    void veryLargePayment_isSavedAndFlagged() {
+        kafkaTemplate.send(KafkaTopics.PAYMENT_AUTHORIZED, "ACC-4",
+                event(UUID.randomUUID().toString(), "PAY-" + UUID.randomUUID(), "ACC-4", "25000.00"));
+
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
+            List<Transaction> flagged = transactions.findByFlaggedTrue();
+            assertEquals(1, flagged.size());
+            assertEquals("ACC-4", flagged.get(0).getAccountId());
+        });
+    }
+
+    @Test
     void badMessage_goesToDeadLetterTopic() {
         kafkaTemplate.send(KafkaTopics.PAYMENT_AUTHORIZED, "ACC-3", "this is not json");
 

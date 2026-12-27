@@ -1,8 +1,9 @@
 package com.abhilasha.ingestion.payment;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import reactor.core.publisher.Mono;
@@ -25,8 +26,12 @@ class PaymentServiceTest {
     @Mock
     private PaymentPublisher publisher;
 
-    @InjectMocks
     private PaymentService service;
+
+    @BeforeEach
+    void setUp() {
+        service = new PaymentService(repository, publisher, new SimpleMeterRegistry());
+    }
 
     private final PaymentRequest request = new PaymentRequest("PAY-1", "ACC-1", new BigDecimal("50.00"), "EUR");
 

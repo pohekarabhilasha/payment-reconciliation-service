@@ -7,6 +7,8 @@
 #   kafka          - message broker between the two services
 #   kafka-ui       - web page to see topics and messages, http://localhost:8085
 #   dynamodb-local - local copy of DynamoDB for the ingestion service (App 1)
+#   prometheus     - collects metrics from both apps, http://localhost:9090
+#   grafana        - dashboard for those metrics, http://localhost:3000
 
 services:
   postgres:
@@ -74,6 +76,31 @@ services:
     command: "-jar DynamoDBLocal.jar -inMemory -sharedDb"
     ports:
       - "8000:8000"
+
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    extra_hosts:
+      # Lets Prometheus reach apps running on your laptop (needed on Linux, automatic on Windows and Mac)
+      - "host.docker.internal:host-gateway"
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-localdev}
+      # Anyone on your laptop can view dashboards without logging in
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
 
 volumes:
   postgres-data:
