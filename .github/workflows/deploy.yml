@@ -1,0 +1,46 @@
+name: Deploy to AWS
+
+# Only runs when started by hand from the Actions tab, after "terraform apply"
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # lets GitHub sign in to AWS with OIDC, no stored keys
+
+env:
+  AWS_REGION: eu-west-1
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Sign in to ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push the reconciliation service image
+        run: |
+          IMAGE=${{ steps.ecr.outputs.registry }}/payments/reconciliation-service
+          docker build -t $IMAGE:${{ github.sha }} -t $IMAGE:latest backend
+          docker push --all-tags $IMAGE
+
+      - name: Build and push the ingestion service image
+        run: |
+          IMAGE=${{ steps.ecr.outputs.registry }}/payments/ingestion-service
+          docker build -t $IMAGE:${{ github.sha }} -t $IMAGE:latest ingestion-service
+          docker push --all-tags $IMAGE
+
+      - name: Restart both services with the new images
+        run: |
+          aws ecs update-service --cluster payments --service reconciliation-service --force-new-deployment > /dev/null
+          aws ecs update-service --cluster payments --service ingestion-service --force-new-deployment > /dev/null
+          aws ecs wait services-stable --cluster payments --services reconciliation-service ingestion-service
