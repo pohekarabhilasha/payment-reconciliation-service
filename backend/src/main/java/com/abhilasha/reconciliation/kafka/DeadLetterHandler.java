@@ -2,6 +2,8 @@ package com.abhilasha.reconciliation.kafka;
 
 import com.abhilasha.reconciliation.model.DeadLetterEvent;
 import com.abhilasha.reconciliation.repository.DeadLetterEventRepository;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.header.Header;
 import org.slf4j.Logger;
@@ -21,15 +23,19 @@ public class DeadLetterHandler {
     private static final Logger log = LoggerFactory.getLogger(DeadLetterHandler.class);
 
     private final DeadLetterEventRepository repository;
+    private final Counter deadLetters;
 
-    public DeadLetterHandler(DeadLetterEventRepository repository) {
+    public DeadLetterHandler(DeadLetterEventRepository repository, MeterRegistry meterRegistry) {
         this.repository = repository;
+        this.deadLetters = Counter.builder("payments.dead.letter")
+                .description("Payment messages sent to the dead-letter topic").register(meterRegistry);
     }
 
     public void handle(ConsumerRecord<String, String> record) {
         String reason = header(record, KafkaHeaders.DLT_EXCEPTION_MESSAGE);
         log.warn("Payment message sent to dead-letter topic. key={}, reason={}", record.key(), reason);
         repository.save(new DeadLetterEvent(record.topic(), record.key(), record.value(), reason));
+        deadLetters.increment();
     }
 
     private String header(ConsumerRecord<String, String> record, String name) {

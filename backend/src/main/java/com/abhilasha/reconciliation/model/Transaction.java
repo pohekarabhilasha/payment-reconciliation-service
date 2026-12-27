@@ -2,6 +2,7 @@ package com.abhilasha.reconciliation.model;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 
 @Entity
@@ -35,6 +36,37 @@ public class Transaction {
 
     // Set for payments that arrive through Kafka. CSV rows don't have one.
     private String accountId;
+
+    // When the payment arrived through Kafka, used by the "too many in one minute" rule
+    private Instant receivedAt;
+
+    // Set by anomaly detection. Boolean, not boolean, so older rows can be empty.
+    private Boolean flagged;
+
+    @Column(length = 500)
+    private String flagReason;
+
+    public Instant getReceivedAt() {
+        return receivedAt;
+    }
+
+    public void setReceivedAt(Instant receivedAt) {
+        this.receivedAt = receivedAt;
+    }
+
+    public boolean isFlagged() {
+        return Boolean.TRUE.equals(flagged);
+    }
+
+    public String getFlagReason() {
+        return flagReason;
+    }
+
+    // Flagging doesn't block the payment. It marks it for someone to review.
+    public void flag(String reason) {
+        this.flagged = true;
+        this.flagReason = reason;
+    }
 
     public String getAccountId() {
         return accountId;

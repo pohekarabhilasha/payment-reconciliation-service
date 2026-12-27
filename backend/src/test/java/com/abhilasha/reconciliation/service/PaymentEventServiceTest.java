@@ -7,6 +7,7 @@ import com.abhilasha.reconciliation.model.Transaction;
 import com.abhilasha.reconciliation.model.TransactionSource;
 import com.abhilasha.reconciliation.repository.ProcessedEventRepository;
 import com.abhilasha.reconciliation.repository.TransactionRepository;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,6 +17,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -35,11 +37,18 @@ class PaymentEventServiceTest {
     @Mock
     private ProcessedEventRepository processedEvents;
 
+    @Mock
+    private AnomalyDetector anomalyDetector;
+
+    private SimpleMeterRegistry meters;
+
     private PaymentEventService service;
 
     @BeforeEach
     void setUp() {
-        service = new PaymentEventService(transactions, processedEvents, JsonMapper.builder().build());
+        meters = new SimpleMeterRegistry();
+        service = new PaymentEventService(transactions, processedEvents, JsonMapper.builder().build(),
+                anomalyDetector, meters);
     }
 
     private String message(String eventId, String amount) {
@@ -53,8 +62,10 @@ class PaymentEventServiceTest {
     void newEvent_shouldSavePaymentAsAuthorized() {
         when(processedEvents.existsById("E1")).thenReturn(false);
         when(transactions.existsBySourceAndReference(TransactionSource.INTERNAL, "PAY-1")).thenReturn(false);
+        when(anomalyDetector.check(any(), any())).thenReturn(List.of());
 
         assertTrue(service.process(message("E1", "50.00")));
+        assertEquals(1.0, meters.counter("payments.received").count());
 
         ArgumentCaptor<Transaction> saved = ArgumentCaptor.forClass(Transaction.class);
         verify(transactions).save(saved.capture());
@@ -71,6 +82,22 @@ class PaymentEventServiceTest {
         assertFalse(service.process(message("E1", "50.00")));
 
         verify(transactions, never()).save(any());
+        assertEquals(1.0, meters.counter("payments.duplicates").count());
+    }
+
+    @Test
+    void unusualPayment_isSavedButFlagged() {
+        when(processedEvents.existsById("E3")).thenReturn(false);
+        when(transactions.existsBySourceAndReference(TransactionSource.INTERNAL, "PAY-1")).thenReturn(false);
+        when(anomalyDetector.check(any(), any())).thenReturn(List.of("Amount is too large"));
+
+        assertTrue(service.process(message("E3", "50000.00")));
+
+        ArgumentCaptor<Transaction> saved = ArgumentCaptor.forClass(Transaction.class);
+        verify(transactions).save(saved.capture());
+        assertTrue(saved.getValue().isFlagged());
+        assertEquals("Amount is too large", saved.getValue().getFlagReason());
+        assertEquals(1.0, meters.counter("payments.flagged").count());
     }
 
     @Test

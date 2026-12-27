@@ -31,6 +31,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // These endpoints are public - no token needed
                         .requestMatchers("/api/auth/**").permitAll()
+                        // Health check and metrics for Prometheus. In production these
+                        // would only be reachable from inside the network.
+                        .requestMatchers("/actuator/health", "/actuator/prometheus").permitAll()
                         // Everything else requires a valid token
                         .anyRequest().authenticated()
                 )

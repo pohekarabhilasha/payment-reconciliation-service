@@ -1,0 +1,15 @@
+# Prometheus collects metrics from both apps every 15 seconds.
+# The apps run on your laptop, and host.docker.internal is how a container reaches your laptop.
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: reconciliation-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["host.docker.internal:8080"]
+
+  - job_name: ingestion-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["host.docker.internal:8081"]

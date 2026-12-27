@@ -151,6 +151,17 @@ class PaymentApiTest {
     }
 
     @Test
+    void metrics_areAvailableForPrometheusWithoutToken() {
+        post(UUID.randomUUID().toString(), body("PAY-6", "ACC-6", "10.00")).expectStatus().isAccepted();
+
+        client.get().uri("/actuator/prometheus")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(String.class)
+                .value(text -> assertTrue(text.contains("payments_accepted_total")));
+    }
+
+    @Test
     void missingToken_isUnauthorized() {
         client.post().uri("/api/payments")
                 .header("Idempotency-Key", UUID.randomUUID().toString())

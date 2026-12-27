@@ -63,6 +63,12 @@ public class TransactionController {
         return repository.findByStatus(TransactionStatus.DISCREPANCY);
     }
 
+    // Payments flagged by anomaly detection, for someone to review
+    @GetMapping("/flagged")
+    public List<Transaction> getFlagged() {
+        return repository.findByFlaggedTrue();
+    }
+
     // Delete all transactions (for a fresh reconciliation run)
     @DeleteMapping("/clear")
     public String clearAll() {

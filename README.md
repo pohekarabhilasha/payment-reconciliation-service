@@ -95,6 +95,8 @@ This starts:
 | Kafka | `localhost:9092` | Both services |
 | Kafka UI | http://localhost:8085 | You, to see topics and messages |
 | DynamoDB Local | `http://localhost:8000` | Ingestion service |
+| Prometheus | http://localhost:9090 | Collects metrics from both services |
+| Grafana | http://localhost:3000 (user `admin`, password `localdev`) | "Payment processing" dashboard |
 
 Check they are running with `docker compose ps`, and stop them with `docker compose down`.
 The backend's default database URL already points at `localhost:5433`, so run it with
@@ -116,6 +118,23 @@ Send a test message from Kafka UI (http://localhost:8085) to `payment-authorized
 ```
 {"eventId":"E1","paymentReference":"PAY-001","accountId":"ACC-1","amount":50.00,"currency":"EUR","occurredAt":"2026-12-27T10:00:00Z"}
 ```
+
+### Anomaly detection
+
+Payments that arrive through Kafka are checked against three rules before they are saved:
+
+1. The amount is at or above a large payment limit (10,000 by default).
+2. The amount is more than 3x the account's average, once the account has at least 3 past payments.
+3. The account has made 5 or more payments in the last minute.
+
+A payment that breaks a rule is still saved, but marked as flagged with the reason, so someone can review it.
+Flagged payments are listed at `GET /api/transactions/flagged`.
+
+### Monitoring
+
+Both services expose metrics at `/actuator/prometheus` with Spring Boot Actuator and Micrometer.
+Prometheus collects them, and Grafana shows the "Payment processing" dashboard: payments accepted and saved,
+flagged payments, dead-letter messages, consumer lag, API response time, duplicates and Kafka send failures.
 
 ### Backend
 1. Create a PostgreSQL database named `reconciliation`.

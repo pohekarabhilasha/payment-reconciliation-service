@@ -1,5 +1,7 @@
 package com.abhilasha.ingestion.payment;
 
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
@@ -10,9 +12,15 @@ public class PaymentService {
     private final PaymentRepository repository;
     private final PaymentPublisher publisher;
 
-    public PaymentService(PaymentRepository repository, PaymentPublisher publisher) {
+    // Counters for Prometheus: payments_accepted_total and payments_replayed_total
+    private final Counter accepted;
+    private final Counter replayed;
+
+    public PaymentService(PaymentRepository repository, PaymentPublisher publisher, MeterRegistry meterRegistry) {
         this.repository = repository;
         this.publisher = publisher;
+        this.accepted = Counter.builder("payments.accepted").description("New payments accepted").register(meterRegistry);
+        this.replayed = Counter.builder("payments.replayed").description("Requests that reused an Idempotency-Key").register(meterRegistry);
     }
 
     // Nothing here blocks: each step returns a Mono, and the next step runs when it completes.
@@ -29,6 +37,7 @@ public class PaymentService {
         return repository.insert(record)
                 .flatMap(this::publishAndMark)
                 .map(published -> new PaymentResult(published, true))
+                .doOnNext(result -> accepted.increment())
                 // Another request with the same key saved first: treat this one as a repeat
                 .onErrorResume(ConditionalCheckFailedException.class, e ->
                         repository.findByIdempotencyKey(idempotencyKey)
@@ -36,6 +45,7 @@ public class PaymentService {
     }
 
     private Mono<PaymentResult> replay(PaymentRecord existing, PaymentRequest request) {
+        replayed.increment();
         if (!existing.matches(request)) {
             return Mono.error(new PaymentConflictException(
                     "Idempotency-Key was already used for a different payment"));
