@@ -1,4 +1,4 @@
-package com.abhilasha.reconciliation;
+package com.abhilasha.reconciliation.model;
 
 import jakarta.persistence.*;
 

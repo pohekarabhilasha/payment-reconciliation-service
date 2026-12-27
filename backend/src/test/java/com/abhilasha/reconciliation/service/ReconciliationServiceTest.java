@@ -1,4 +1,11 @@
-package com.abhilasha.reconciliation;
+package com.abhilasha.reconciliation.service;
+
+import com.abhilasha.reconciliation.model.PaymentStatus;
+import com.abhilasha.reconciliation.dto.ReconciliationSummary;
+import com.abhilasha.reconciliation.model.Transaction;
+import com.abhilasha.reconciliation.repository.TransactionRepository;
+import com.abhilasha.reconciliation.model.TransactionSource;
+import com.abhilasha.reconciliation.model.TransactionStatus;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -83,5 +90,35 @@ class ReconciliationServiceTest {
         assertEquals(0, summary.getMatched());
         assertEquals(0, summary.getDiscrepancies());
         assertEquals(TransactionStatus.UNMATCHED, internal.getStatus());
+    }
+
+    @Test
+    void matchedPayment_shouldBeReconciled_andRerunShouldBeSafe() {
+        Transaction internal = makeTransaction(TransactionSource.INTERNAL, "TXN004", "100.0");
+        Transaction bank = makeTransaction(TransactionSource.BANK, "TXN004", "100.00");
+
+        when(repository.findBySource(TransactionSource.INTERNAL)).thenReturn(List.of(internal));
+        when(repository.findBySource(TransactionSource.BANK)).thenReturn(List.of(bank));
+        when(repository.findByStatus(TransactionStatus.UNMATCHED)).thenReturn(List.of());
+
+        service.reconcile();
+        ReconciliationSummary second = service.reconcile();
+
+        assertEquals(1, second.getMatched());
+        assertEquals(PaymentStatus.RECONCILED, internal.getPaymentStatus());
+    }
+
+    @Test
+    void amountMismatch_shouldBecomeException() {
+        Transaction internal = makeTransaction(TransactionSource.INTERNAL, "TXN005", "300.00");
+        Transaction bank = makeTransaction(TransactionSource.BANK, "TXN005", "320.00");
+
+        when(repository.findBySource(TransactionSource.INTERNAL)).thenReturn(List.of(internal));
+        when(repository.findBySource(TransactionSource.BANK)).thenReturn(List.of(bank));
+        when(repository.findByStatus(TransactionStatus.UNMATCHED)).thenReturn(List.of());
+
+        service.reconcile();
+
+        assertEquals(PaymentStatus.EXCEPTION, internal.getPaymentStatus());
     }
 }

@@ -1,11 +1,17 @@
-package com.abhilasha.reconciliation;
+package com.abhilasha.reconciliation.model;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Entity
-@Table(name = "transactions")
+@Table(
+        name = "transactions",
+        // The same reference can only exist once per source
+        uniqueConstraints = @UniqueConstraint(
+                name = "uk_transactions_source_reference",
+                columnNames = {"source", "reference"})
+)
 public class Transaction {
 
     @Id
@@ -87,5 +93,24 @@ public class Transaction {
     @Column(nullable = false)
     private TransactionStatus status = TransactionStatus.UNMATCHED;
 
-    // getters and setters below
+    // Only set for INTERNAL rows. Bank rows are evidence, not payments, so they stay null.
+    @Enumerated(EnumType.STRING)
+    private PaymentStatus paymentStatus;
+
+    public PaymentStatus getPaymentStatus() {
+        return paymentStatus;
+    }
+
+    // There is no plain setter, so a payment can never skip a step
+    public void moveTo(PaymentStatus next) {
+        // A payment always starts as AUTHORIZED
+        boolean allowed = paymentStatus == null
+                ? next == PaymentStatus.AUTHORIZED
+                : paymentStatus.canMoveTo(next);
+        if (!allowed) {
+            throw new IllegalStateException(
+                    "Payment " + reference + " cannot move from " + paymentStatus + " to " + next);
+        }
+        paymentStatus = next;
+    }
 }
