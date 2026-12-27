@@ -1,5 +1,6 @@
 package com.abhilasha.reconciliation.service;
 
+import com.abhilasha.reconciliation.alert.PaymentFlaggedEvent;
 import com.abhilasha.reconciliation.kafka.InvalidPaymentEventException;
 import com.abhilasha.reconciliation.kafka.PaymentEvent;
 import com.abhilasha.reconciliation.model.PaymentStatus;
@@ -11,6 +12,7 @@ import com.abhilasha.reconciliation.repository.ProcessedEventRepository;
 import com.abhilasha.reconciliation.repository.TransactionRepository;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import org.springframework.context.ApplicationEventPublisher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -32,6 +34,7 @@ public class PaymentEventService {
     private final ProcessedEventRepository processedEvents;
     private final JsonMapper jsonMapper;
     private final AnomalyDetector anomalyDetector;
+    private final ApplicationEventPublisher events;
 
     // Counters for Prometheus. They show up as payments_received_total and so on.
     private final Counter received;
@@ -42,11 +45,13 @@ public class PaymentEventService {
                                ProcessedEventRepository processedEvents,
                                JsonMapper jsonMapper,
                                AnomalyDetector anomalyDetector,
+                               ApplicationEventPublisher events,
                                MeterRegistry meterRegistry) {
         this.transactions = transactions;
         this.processedEvents = processedEvents;
         this.jsonMapper = jsonMapper;
         this.anomalyDetector = anomalyDetector;
+        this.events = events;
         this.received = Counter.builder("payments.received").description("Payment events saved from Kafka").register(meterRegistry);
         this.duplicates = Counter.builder("payments.duplicates").description("Repeated payment events skipped").register(meterRegistry);
         this.flagged = Counter.builder("payments.flagged").description("Payments flagged by anomaly detection").register(meterRegistry);
@@ -76,6 +81,9 @@ public class PaymentEventService {
                 payment.flag(String.join("; ", reasons));
                 flagged.increment();
                 log.warn("Payment {} flagged: {}", event.paymentReference(), payment.getFlagReason());
+                // Handled after the transaction commits, see SnsAlertListener
+                events.publishEvent(new PaymentFlaggedEvent(event.paymentReference(), event.accountId(),
+                        event.amount(), payment.getFlagReason()));
             }
             transactions.save(payment);
             received.increment();

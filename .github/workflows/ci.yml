@@ -106,3 +106,18 @@ jobs:
       - name: Stop everything
         if: always()
         run: docker compose down -v
+
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: Show formatting differences
+        run: terraform fmt -recursive -diff || true
+      - name: Initialise without a backend (no AWS account needed)
+        run: terraform init -backend=false
+      - name: Validate
+        run: terraform validate

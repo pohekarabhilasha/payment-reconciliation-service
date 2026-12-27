@@ -1,5 +1,6 @@
 package com.abhilasha.reconciliation.service;
 
+import com.abhilasha.reconciliation.alert.PaymentFlaggedEvent;
 import com.abhilasha.reconciliation.kafka.InvalidPaymentEventException;
 import com.abhilasha.reconciliation.model.PaymentStatus;
 import com.abhilasha.reconciliation.model.ProcessedEvent;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
+import org.springframework.context.ApplicationEventPublisher;
 import org.mockito.junit.jupiter.MockitoExtension;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -40,6 +42,9 @@ class PaymentEventServiceTest {
     @Mock
     private AnomalyDetector anomalyDetector;
 
+    @Mock
+    private ApplicationEventPublisher events;
+
     private SimpleMeterRegistry meters;
 
     private PaymentEventService service;
@@ -48,7 +53,7 @@ class PaymentEventServiceTest {
     void setUp() {
         meters = new SimpleMeterRegistry();
         service = new PaymentEventService(transactions, processedEvents, JsonMapper.builder().build(),
-                anomalyDetector, meters);
+                anomalyDetector, events, meters);
     }
 
     private String message(String eventId, String amount) {
@@ -98,6 +103,7 @@ class PaymentEventServiceTest {
         assertTrue(saved.getValue().isFlagged());
         assertEquals("Amount is too large", saved.getValue().getFlagReason());
         assertEquals(1.0, meters.counter("payments.flagged").count());
+        verify(events).publishEvent(any(PaymentFlaggedEvent.class));
     }
 
     @Test
