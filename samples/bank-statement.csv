@@ -1,0 +1,5 @@
+reference,amount,transactionDate,description
+TXN001,100.00,2026-12-18,Supplier payment
+TXN002,260.50,2026-12-18,Invoice payment
+TXN004,1200.00,2026-12-19,Monthly rent
+TXN005,40.00,2026-12-19,Bank fee
