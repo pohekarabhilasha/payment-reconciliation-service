@@ -201,6 +201,21 @@ GitHub Actions runs all of them on every push.
 
 See [`infra/terraform/README.md`](infra/terraform/README.md). In short: `terraform apply`, save the deploy role as a GitHub secret, run the **Deploy to AWS** workflow, then `terraform destroy` when finished. It costs money only while it runs.
 
+### Deployment record
+
+Deployed to AWS (`eu-west-1`) on 28 December 2026 with Terraform (53 resources) and the **Deploy to AWS** workflow, tested end to end, then removed with `terraform destroy` to avoid running costs.
+
+| Check through the load balancer | Result |
+|---|---|
+| `GET /actuator/health` | `UP` |
+| `POST /api/payments` with a new `Idempotency-Key` | 202, saved as `AUTHORIZED` |
+| Same request and key again | 200 with the same `paymentId`, no second payment |
+| Payment flow ingestion -> Kafka -> reconciliation | Payment saved in RDS PostgreSQL as "Received from Kafka" |
+| A 25,000 payment | Flagged: "Amount is at or above the large payment limit of 10000" |
+| Alert for that payment | Published to SNS and received in the SQS queue |
+
+It can be recreated at any time with the same steps.
+
 ## Live demo
 
 **App:** https://payment-reconciliation-service.vercel.app (login `demo` / `demo123`)
