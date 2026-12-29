@@ -65,7 +65,7 @@ public class ReconciliationService {
         repository.saveAll(bankList);
 
         // Count how many are still unmatched (on both sides)
-        int unmatched = repository.findByStatus(TransactionStatus.UNMATCHED).size();
+        int unmatched = (int) repository.countByStatus(TransactionStatus.UNMATCHED);
 
         return new ReconciliationSummary(matched, discrepancies, unmatched);
     }
