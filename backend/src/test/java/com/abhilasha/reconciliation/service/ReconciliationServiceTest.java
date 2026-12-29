@@ -48,7 +48,7 @@ class ReconciliationServiceTest {
 
         when(repository.findBySource(TransactionSource.INTERNAL)).thenReturn(List.of(internal));
         when(repository.findBySource(TransactionSource.BANK)).thenReturn(List.of(bank));
-        when(repository.findByStatus(TransactionStatus.UNMATCHED)).thenReturn(List.of());
+        when(repository.countByStatus(TransactionStatus.UNMATCHED)).thenReturn(0L);
 
         ReconciliationSummary summary = service.reconcile();
 
@@ -66,7 +66,7 @@ class ReconciliationServiceTest {
 
         when(repository.findBySource(TransactionSource.INTERNAL)).thenReturn(List.of(internal));
         when(repository.findBySource(TransactionSource.BANK)).thenReturn(List.of(bank));
-        when(repository.findByStatus(TransactionStatus.UNMATCHED)).thenReturn(List.of());
+        when(repository.countByStatus(TransactionStatus.UNMATCHED)).thenReturn(0L);
 
         ReconciliationSummary summary = service.reconcile();
 
@@ -83,7 +83,7 @@ class ReconciliationServiceTest {
 
         when(repository.findBySource(TransactionSource.INTERNAL)).thenReturn(List.of(internal));
         when(repository.findBySource(TransactionSource.BANK)).thenReturn(List.of());
-        when(repository.findByStatus(TransactionStatus.UNMATCHED)).thenReturn(List.of(internal));
+        when(repository.countByStatus(TransactionStatus.UNMATCHED)).thenReturn(1L);
 
         ReconciliationSummary summary = service.reconcile();
 
@@ -99,7 +99,7 @@ class ReconciliationServiceTest {
 
         when(repository.findBySource(TransactionSource.INTERNAL)).thenReturn(List.of(internal));
         when(repository.findBySource(TransactionSource.BANK)).thenReturn(List.of(bank));
-        when(repository.findByStatus(TransactionStatus.UNMATCHED)).thenReturn(List.of());
+        when(repository.countByStatus(TransactionStatus.UNMATCHED)).thenReturn(0L);
 
         service.reconcile();
         ReconciliationSummary second = service.reconcile();
@@ -115,7 +115,7 @@ class ReconciliationServiceTest {
 
         when(repository.findBySource(TransactionSource.INTERNAL)).thenReturn(List.of(internal));
         when(repository.findBySource(TransactionSource.BANK)).thenReturn(List.of(bank));
-        when(repository.findByStatus(TransactionStatus.UNMATCHED)).thenReturn(List.of());
+        when(repository.countByStatus(TransactionStatus.UNMATCHED)).thenReturn(0L);
 
         service.reconcile();
 

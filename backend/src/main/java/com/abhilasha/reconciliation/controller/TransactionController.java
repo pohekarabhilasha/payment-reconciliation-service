@@ -7,6 +7,10 @@ import com.abhilasha.reconciliation.service.TransactionService;
 import com.abhilasha.reconciliation.model.TransactionSource;
 import com.abhilasha.reconciliation.model.TransactionStatus;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -39,34 +43,54 @@ public class TransactionController {
         }
     }
 
-    // Get all transactions (to check what's in the database)
+    // Paging: ?page=0&size=100. The response body stays a plain JSON list, so the
+    // dashboard keeps working, and the X-Total-Count header says how many rows exist.
+    // size is capped, so one request can never pull a whole huge table.
+    static final int DEFAULT_PAGE_SIZE = 500;
+    static final int MAX_PAGE_SIZE = 1000;
+
     @GetMapping
-    public List<Transaction> getAll() {
-        return repository.findAll();
+    public ResponseEntity<List<Transaction>> getAll(@RequestParam(defaultValue = "0") int page,
+                                                    @RequestParam(defaultValue = "" + DEFAULT_PAGE_SIZE) int size) {
+        return asPage(repository.findAll(pageable(page, size)));
     }
 
-    // Get all matched transactions
     @GetMapping("/matched")
-    public List<Transaction> getMatched() {
-        return repository.findByStatus(TransactionStatus.MATCHED);
+    public ResponseEntity<List<Transaction>> getMatched(@RequestParam(defaultValue = "0") int page,
+                                                        @RequestParam(defaultValue = "" + DEFAULT_PAGE_SIZE) int size) {
+        return asPage(repository.findByStatus(TransactionStatus.MATCHED, pageable(page, size)));
     }
 
-    // Get all unmatched transactions (missing on one side)
+    // Missing on one side
     @GetMapping("/unmatched")
-    public List<Transaction> getUnmatched() {
-        return repository.findByStatus(TransactionStatus.UNMATCHED);
+    public ResponseEntity<List<Transaction>> getUnmatched(@RequestParam(defaultValue = "0") int page,
+                                                          @RequestParam(defaultValue = "" + DEFAULT_PAGE_SIZE) int size) {
+        return asPage(repository.findByStatus(TransactionStatus.UNMATCHED, pageable(page, size)));
     }
 
-    // Get all discrepancies (reference matches but amount differs)
+    // Same reference, different amount
     @GetMapping("/discrepancies")
-    public List<Transaction> getDiscrepancies() {
-        return repository.findByStatus(TransactionStatus.DISCREPANCY);
+    public ResponseEntity<List<Transaction>> getDiscrepancies(@RequestParam(defaultValue = "0") int page,
+                                                              @RequestParam(defaultValue = "" + DEFAULT_PAGE_SIZE) int size) {
+        return asPage(repository.findByStatus(TransactionStatus.DISCREPANCY, pageable(page, size)));
     }
 
     // Payments flagged by anomaly detection, for someone to review
     @GetMapping("/flagged")
-    public List<Transaction> getFlagged() {
-        return repository.findByFlaggedTrue();
+    public ResponseEntity<List<Transaction>> getFlagged(@RequestParam(defaultValue = "0") int page,
+                                                        @RequestParam(defaultValue = "" + DEFAULT_PAGE_SIZE) int size) {
+        return asPage(repository.findByFlaggedTrue(pageable(page, size)));
+    }
+
+    // Sorted by id, so the same page always holds the same rows
+    static Pageable pageable(int page, int size) {
+        return PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), MAX_PAGE_SIZE), Sort.by("id"));
+    }
+
+    private ResponseEntity<List<Transaction>> asPage(Page<Transaction> result) {
+        return ResponseEntity.ok()
+                .header("X-Total-Count", String.valueOf(result.getTotalElements()))
+                .body(result.getContent());
     }
 
     // Delete all transactions (for a fresh reconciliation run)

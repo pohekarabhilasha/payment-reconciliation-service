@@ -163,10 +163,10 @@ The dashboard (`cd frontend && npm install && npm run dev`, then http://localhos
 | Method | Endpoint | Description |
 |---|---|---|
 | `POST` | `/api/auth/register` | Register a user |
-| `POST` | `/api/auth/login` | Log in, returns a JWT |
+| `POST` | `/api/auth/login` | Log in, returns a JWT. A wrong username or password returns 401 |
 | `POST` | `/api/transactions/import?source=INTERNAL\|BANK` | Import a CSV. Duplicate references are skipped |
 | `POST` | `/api/reconciliation/run` | Run reconciliation, returns a summary |
-| `GET` | `/api/transactions/matched` | Matched transactions |
+| `GET` | `/api/transactions/matched` | Matched transactions. All list endpoints take `?page=0&size=500` (max 1000) and return the total in an `X-Total-Count` header |
 | `GET` | `/api/transactions/unmatched` | Unmatched transactions |
 | `GET` | `/api/transactions/discrepancies` | Amount mismatches |
 | `GET` | `/api/transactions/flagged` | Payments flagged by anomaly detection |
